@@ -1,0 +1,249 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+  --color-page: #f6f4ef;
+  --color-surface: #faf9f6;
+  --color-surface-strong: #f1eee7;
+  --color-line: #e6e2d8;
+  --color-line-strong: #d5d0c4;
+  --color-ink: #1f2429;
+  --color-muted: #646e78;
+  --color-brand: #0f766e;
+  --color-brand-hover: #0d655e;
+  --color-brand-soft: #e6f4f2;
+  --color-fn: #6366f1;
+  --color-fn-soft: #eef2ff;
+
+  --animate-float: float 3.6s ease-in-out infinite;
+  --animate-ring: ring 2.4s ease-out infinite;
+  --animate-fade-up: fade-up 0.28s ease-out;
+
+  @keyframes float {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes ring {
+    from {
+      transform: scale(0.96);
+      opacity: 0.55;
+    }
+    70%,
+    to {
+      transform: scale(1.12);
+      opacity: 0;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+@layer base {
+  body {
+    min-height: 100vh;
+    color: var(--color-ink);
+    background:
+      radial-gradient(ellipse 65% 45% at 15% 0%, rgb(15 118 110 / 0.065), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 88% 12%, rgb(99 102 241 / 0.05), transparent 70%), var(--color-page);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-semibold transition enabled:hover:bg-surface;
+  }
+  .button-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-brand/20 transition enabled:hover:bg-brand-hover;
+  }
+
+  /* ---------------------------------------------------------------- the keyboard */
+
+  .case {
+    border: 1px solid var(--case-edge);
+    border-radius: 22px;
+    background: linear-gradient(165deg, var(--case-from), var(--case-via) 60%, var(--case-to));
+    box-shadow:
+      0 20px 50px rgb(31 36 41 / 0.12),
+      0 4px 12px rgb(31 36 41 / 0.06),
+      inset 0 1px 0 rgb(255 255 255 / 0.75);
+    transition: box-shadow 0.28s ease;
+  }
+  .case[data-color='cream'] {
+    --case-from: #f1ece1;
+    --case-via: #e3dbd0;
+    --case-to: #d6cec1;
+    --case-edge: #cfc6b8;
+  }
+  .case[data-color='silver'] {
+    --case-from: #e8ecef;
+    --case-via: #d2d8df;
+    --case-to: #c2cad3;
+    --case-edge: #b8c1cc;
+  }
+  .case[data-color='sage'] {
+    --case-from: #d9e4dc;
+    --case-via: #c2d2c7;
+    --case-to: #aec0b4;
+    --case-edge: #9eb3a5;
+  }
+  .case[data-color='charcoal'] {
+    --case-from: #3d434b;
+    --case-via: #2c3138;
+    --case-to: #22262c;
+    --case-edge: #1c2025;
+    box-shadow:
+      0 24px 54px rgb(15 20 26 / 0.26),
+      0 4px 12px rgb(15 20 26 / 0.14),
+      inset 0 1px 0 rgb(255 255 255 / 0.14);
+  }
+  .case[data-layer='base'] {
+    --accent: var(--color-brand);
+    --accent-ring: rgb(15 118 110 / 0.28);
+    --accent-tint: var(--color-brand-soft);
+  }
+  .case[data-layer='fn'] {
+    --accent: var(--color-fn);
+    --accent-ring: rgb(99 102 241 / 0.28);
+    --accent-tint: var(--color-fn-soft);
+  }
+
+  .plate {
+    border: 1px solid rgb(0 0 0 / 0.08);
+    border-radius: 14px;
+    background: rgb(24 28 32 / 0.11);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.09);
+  }
+  .case[data-color='charcoal'] .plate {
+    border-color: rgb(255 255 255 / 0.05);
+    background: #171a1f;
+    box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.45);
+  }
+
+  /* One unit is the width of a letter key */
+  .keys {
+    --unit: clamp(36px, 4.9vw, 56px);
+    position: relative;
+    width: calc(var(--unit) * var(--width));
+    height: calc(var(--unit) * var(--height));
+    margin: 0 auto;
+  }
+
+  .keycap {
+    --cap-from: #ece9e2;
+    --cap-to: #dcd7cd;
+    --cap-edge: #c9c3b8;
+    --cap-side: #bfb8aa;
+    --top-from: #ffffff;
+    --top-to: #f7f5f0;
+
+    position: absolute;
+    left: calc(var(--unit) * var(--x) + 2px);
+    top: calc(var(--unit) * var(--y) + 2px);
+    width: calc(var(--unit) * var(--w) - 4px);
+    height: calc(var(--unit) - 4px);
+    padding: 2px 3px 5px;
+    border: 1px solid var(--cap-edge);
+    border-radius: 9px;
+    background: linear-gradient(180deg, var(--cap-from), var(--cap-to));
+    box-shadow:
+      0 3px 0 var(--cap-side),
+      0 4px 6px rgb(31 36 41 / 0.12),
+      inset 0 1px 0 rgb(255 255 255 / 0.65);
+    transition:
+      transform 0.08s ease,
+      box-shadow 0.08s ease,
+      border-color 0.14s ease;
+    user-select: none;
+  }
+  .keycap[data-tone='modifier'] {
+    --cap-from: #dfdbd2;
+    --cap-to: #cec8bc;
+    --cap-edge: #bdb6a8;
+    --cap-side: #aea798;
+    --top-from: #edeae4;
+    --top-to: #e3dfd7;
+  }
+  .keycap[data-tone='accent'] {
+    --cap-from: #1e8a81;
+    --cap-to: #0f766e;
+    --cap-edge: #0d655e;
+    --cap-side: #0b4f4a;
+    --top-from: #18837a;
+    --top-to: #117169;
+  }
+  .keycap:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent);
+  }
+  .keycap:active {
+    transform: translateY(2px);
+  }
+  .keycap[aria-pressed='true'] {
+    z-index: 1;
+    border-color: var(--accent);
+    box-shadow:
+      0 0 0 3px var(--accent-ring),
+      0 3px 0 var(--accent),
+      0 6px 14px rgb(31 36 41 / 0.14);
+  }
+
+  .keycap-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 2px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--top-from), var(--top-to));
+    color: #262c33;
+    font-size: clamp(9px, 0.92vw, 12px);
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .keycap[data-long] .keycap-top {
+    font-size: clamp(7px, 0.68vw, 9px);
+  }
+  .keycap[data-tone='accent'] .keycap-top {
+    color: #ffffff;
+  }
+  .keycap[aria-pressed='true'] .keycap-top {
+    background: var(--accent-tint);
+    color: var(--color-ink);
+  }
+  .keycap[data-inherit] .keycap-top {
+    color: #9ca3af;
+    font-weight: 500;
+  }
+  .keycap[data-tone='accent'][data-inherit]:not([aria-pressed='true']) .keycap-top {
+    color: rgb(255 255 255 / 0.6);
+  }
+}

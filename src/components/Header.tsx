@@ -1,0 +1,79 @@
+import { Check, Download, Stethoscope, Unplug, Upload } from 'lucide-react'
+
+interface Props {
+  connected: { name: string; firmware: string } | null
+  editing: boolean
+  changed: boolean
+  busy: boolean
+  onHome: () => void
+  onImport: () => void
+  onExport: () => void
+  onSave: () => void
+}
+
+export function Header({ connected, editing, changed, busy, onHome, onImport, onExport, onSave }: Props) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <button type="button" onClick={onHome} className="group flex shrink-0 items-center gap-2.5 text-left">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-brand text-white shadow-sm shadow-brand/25 transition group-hover:bg-brand-hover">
+            <Stethoscope className="size-5" />
+          </span>
+          <span className="leading-tight">
+            <span className="block text-base font-extrabold tracking-tight">Doctor KEY</span>
+            <span className="block text-[11px] font-medium text-muted">Trình tùy chỉnh bàn phím cơ</span>
+          </span>
+        </button>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {connected ? (
+            <span
+              title={`Firmware ${connected.firmware}`}
+              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"
+            >
+              <span className="size-2 rounded-full bg-emerald-500" />
+              {connected.name} • USB
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-muted">
+              <span className="size-2 rounded-full bg-amber-400" />
+              Chưa kết nối bàn phím
+            </span>
+          )}
+
+          {editing && (
+            <>
+              <button type="button" onClick={onImport} title="Nạp file JSON" className="button">
+                <Upload className="size-3.5 text-brand" />
+                <span className="hidden sm:inline">Nạp JSON</span>
+              </button>
+              <button type="button" onClick={onExport} title="Xuất file JSON" className="button">
+                <Download className="size-3.5 text-muted" />
+                <span className="hidden sm:inline">Xuất JSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSave}
+                disabled={busy || (connected !== null && !changed)}
+                title={changed ? 'Có thay đổi chưa lưu' : undefined}
+                className="button-primary"
+              >
+                <Check className="size-3.5" />
+                {busy ? 'Đang xử lý…' : 'Lưu lên phím'}
+                {changed && !busy && <span className="size-1.5 rounded-full bg-amber-300" />}
+              </button>
+              <button
+                type="button"
+                onClick={onHome}
+                title="Ngắt kết nối và về trang đầu"
+                className="button px-2 text-muted enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-600"
+              >
+                <Unplug className="size-4" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}

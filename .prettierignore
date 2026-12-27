@@ -1,0 +1,3 @@
+dist
+package-lock.json
+src/keyboard/models/*-default-keymap.json
