@@ -59,7 +59,7 @@ const KEYBOARD: Record<string, [number, string, string]> = {
   'kb:slot1': [0xf1, 'BT 1', 'Bluetooth thiết bị 1 (giữ 3 giây để ghép đôi mới)'],
   'kb:slot2': [0xf2, 'BT 2', 'Bluetooth thiết bị 2 (giữ 3 giây để ghép đôi mới)'],
   'kb:slot3': [0xf3, 'BT 3', 'Bluetooth thiết bị 3 (giữ 3 giây để ghép đôi mới)'],
-  'kb:rf': [0xf4, '2.4G', 'Kết nối 2.4 GHz (bàn phím chưa hỗ trợ)'],
+  'kb:rf': [0xf4, '2.4G', 'Kết nối dongle 2.4 GHz, giữ 3 giây để ghép đôi (firmware từ v2.3.0)'],
   'kb:win-lock': [0xf6, 'LOCK', 'Khóa / mở khóa phím Windows'],
   'kb:battery': [0xf7, 'BAT%', 'Giữ để xem mức pin trên đèn Esc'],
   'kb:led-down': [0xf8, 'LED-', 'Giảm độ sáng đèn'],
