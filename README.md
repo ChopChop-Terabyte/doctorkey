@@ -1,5 +1,7 @@
 # Doctor KEY
 
+**Open the page: https://chopchop-terabyte.github.io/doctorkey/**
+
 Web page to change the keymap of a keyboard over USB. Today it supports the Wave75s3, and other keyboards can be added. It reads the keymap from the keyboard, shows it as a keyboard, and saves the changes in the keyboard. Keymaps can also be opened from and exported to JSON files. The user interface is in Vietnamese.
 
 It has no server: everything happens in the browser, through [WebHID](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API). That needs Chrome, Edge or another Chromium browser on a computer, and `https://` or `localhost`. Other browsers can only edit files.
