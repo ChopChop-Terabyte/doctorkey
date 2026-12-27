@@ -23,7 +23,7 @@ function Commands({ title, text }: { title: string; text: string }) {
           aria-label={`Sao chép lệnh: ${title}`}
           className="button shrink-0 px-2.5 py-1"
         >
-          {copied ? <Check className="size-3.5 text-brand" /> : <Copy className="size-3.5 text-muted" />}
+          {copied ? <Check className="size-3.5 text-brand-ink" /> : <Copy className="size-3.5 text-muted" />}
           {copied ? 'Đã chép' : 'Sao chép'}
         </button>
       </div>
@@ -36,7 +36,7 @@ function Commands({ title, text }: { title: string; text: string }) {
 
 export function LinuxNote({ models }: { models: KeyboardModel[] }) {
   return (
-    <section className="mt-6 space-y-4 rounded-3xl border border-line bg-white p-5 sm:p-6">
+    <section className="mt-6 space-y-4 rounded-3xl border border-line bg-card p-5 sm:p-6">
       <div>
         <h2 className="text-sm font-bold">Lưu ý khi dùng Linux</h2>
         <p className="mt-1 text-xs leading-relaxed text-muted">

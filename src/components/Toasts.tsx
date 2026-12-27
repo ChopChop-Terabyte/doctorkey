@@ -1,10 +1,10 @@
 import type { Toast, ToastKind } from '../hooks/useToasts.ts'
 
 const STYLES: Record<ToastKind, string> = {
-  info: 'border-line-strong bg-white text-ink',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  warning: 'border-amber-200 bg-amber-50 text-amber-800',
-  error: 'border-rose-200 bg-rose-50 text-rose-800',
+  info: 'border-line-strong bg-card text-ink',
+  success: 'border-ok-line bg-ok-soft text-ok',
+  warning: 'border-warn-line bg-warn-soft text-warn',
+  error: 'border-bad-line bg-bad-soft text-bad',
 }
 
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {

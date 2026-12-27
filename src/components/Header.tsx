@@ -1,4 +1,5 @@
 import { Check, Download, Stethoscope, Unplug, Upload } from 'lucide-react'
+import { ThemeButton } from './ThemeButton.tsx'
 
 interface Props {
   connected: { name: string; firmware: string } | null
@@ -29,13 +30,13 @@ export function Header({ connected, editing, changed, busy, onHome, onImport, on
           {connected ? (
             <span
               title={`Firmware ${connected.firmware}`}
-              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"
+              className="inline-flex items-center gap-2 rounded-full border border-ok-line bg-ok-soft px-3 py-1.5 text-xs font-semibold text-ok"
             >
               <span className="size-2 rounded-full bg-emerald-500" />
               {connected.name} • USB
             </span>
           ) : (
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-muted">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-muted">
               <span className="size-2 rounded-full bg-amber-400" />
               Chưa kết nối bàn phím
             </span>
@@ -44,7 +45,7 @@ export function Header({ connected, editing, changed, busy, onHome, onImport, on
           {editing && (
             <>
               <button type="button" onClick={onImport} title="Nạp file JSON" className="button">
-                <Upload className="size-3.5 text-brand" />
+                <Upload className="size-3.5 text-brand-ink" />
                 <span className="hidden sm:inline">Nạp JSON</span>
               </button>
               <button type="button" onClick={onExport} title="Xuất file JSON" className="button">
@@ -66,12 +67,13 @@ export function Header({ connected, editing, changed, busy, onHome, onImport, on
                 type="button"
                 onClick={onHome}
                 title="Ngắt kết nối và về trang đầu"
-                className="button px-2 text-muted enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-600"
+                className="button px-2 text-muted enabled:hover:border-bad-line enabled:hover:bg-bad-soft enabled:hover:text-bad"
               >
                 <Unplug className="size-4" />
               </button>
             </>
           )}
+          <ThemeButton />
         </div>
       </div>
     </header>

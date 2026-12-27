@@ -14,7 +14,7 @@ interface Props {
 export function KeyPalette({ model, layer, cell, name, onAssign }: Props) {
   const [active, setActive] = useState<PaletteId>('basic')
   return (
-    <section className="rounded-3xl border border-line bg-white p-5 lg:col-span-8">
+    <section className="rounded-3xl border border-line bg-card p-5 lg:col-span-8">
       <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-sm font-bold">Chọn nhanh mã phím</h2>
         <div className="flex flex-wrap gap-1.5">
@@ -41,7 +41,7 @@ export function KeyPalette({ model, layer, cell, name, onAssign }: Props) {
             aria-pressed={choice === name}
             disabled={cell !== null && findProblem(model, layer, cell, choice) !== undefined}
             onClick={() => onAssign(choice)}
-            className="rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold transition enabled:hover:border-brand enabled:hover:bg-brand-soft enabled:hover:text-brand enabled:active:scale-95 aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
+            className="rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold transition enabled:hover:border-brand-ink enabled:hover:bg-brand-soft enabled:hover:text-brand-ink enabled:active:scale-95 aria-pressed:border-brand-ink aria-pressed:bg-brand-soft aria-pressed:text-brand-ink"
           >
             {labelOf(choice)}
           </button>

@@ -9,6 +9,18 @@
       name="description"
       content="Đổi chức năng từng phím của bàn phím ngay trên trình duyệt, qua cáp USB."
     />
+    <script>
+      // Before the page is drawn, so that it does not flash in the wrong colors. Then src/hooks/useTheme.ts takes over.
+      {
+        let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        try {
+          theme = localStorage.getItem('doctor-key-theme') ?? theme
+        } catch {
+          // Storage may be blocked
+        }
+        document.documentElement.dataset.theme = theme
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -54,7 +54,7 @@ export function Editor({ keymap, changed, canReset, notify, onChange, onReset, o
           </h1>
           <p className="mt-0.5 text-xs text-muted sm:text-sm">
             {model.shapes.length} phím • 2 lớp (Base / Fn)
-            {changed && <span className="font-semibold text-amber-700"> • Có thay đổi chưa lưu</span>}
+            {changed && <span className="font-semibold text-warn"> • Có thay đổi chưa lưu</span>}
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export function Editor({ keymap, changed, canReset, notify, onChange, onReset, o
             <RotateCcw className="size-3.5 text-muted" />
             Về mặc định
           </button>
-          <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-white px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-2.5">
             <span className="mr-0.5 text-xs font-medium text-muted">Màu vỏ</span>
             {CASE_COLORS.map(({ id, name, swatch }) => (
               <button
@@ -74,7 +74,7 @@ export function Editor({ keymap, changed, canReset, notify, onChange, onReset, o
                 aria-pressed={id === color}
                 onClick={() => setColor(id)}
                 style={{ backgroundColor: swatch }}
-                className="size-5 rounded-full border border-black/15 ring-offset-2 ring-offset-white transition aria-pressed:ring-2 aria-pressed:ring-brand"
+                className="size-5 rounded-full border border-ink/20 ring-offset-2 ring-offset-card transition aria-pressed:ring-2 aria-pressed:ring-brand-ink"
               />
             ))}
           </div>
@@ -84,7 +84,7 @@ export function Editor({ keymap, changed, canReset, notify, onChange, onReset, o
       <div
         data-layer={layer}
         data-color={color}
-        className={`case p-4 sm:p-6 ${dropping ? 'outline-2 outline-offset-6 outline-brand outline-dashed' : ''}`}
+        className={`case p-4 sm:p-6 ${dropping ? 'outline-2 outline-offset-6 outline-brand-ink outline-dashed' : ''}`}
         onDragOver={(event) => {
           event.preventDefault()
           setDropping(true)
