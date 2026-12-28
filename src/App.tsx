@@ -1,11 +1,13 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ConnectView } from './components/ConnectView.tsx'
 import { Editor } from './components/Editor.tsx'
+import { FirmwareDialog } from './components/FirmwareDialog.tsx'
 import { Header } from './components/Header.tsx'
 import { Toasts } from './components/Toasts.tsx'
 import { useKeyboard } from './hooks/useKeyboard.ts'
 import { useToasts } from './hooks/useToasts.ts'
 import { parseKeymap, toFile, type Keymap } from './keyboard/keymap.ts'
+import type { KeyboardModel } from './keyboard/model.ts'
 import { MODELS } from './keyboard/models/index.ts'
 import { isSupported } from './keyboard/usb.ts'
 
@@ -26,6 +28,7 @@ export default function App() {
   const keyboard = useKeyboard(notify)
   const fileInput = useRef<HTMLInputElement>(null)
   const { keymap, model, info, changed, busy } = keyboard
+  const [updating, setUpdating] = useState<{ model: KeyboardModel; supported: boolean } | null>(null)
 
   const mayDiscard = () => !changed || confirm('Các thay đổi chưa lưu sẽ mất. Bạn vẫn muốn tiếp tục?')
   const openFile = async (file: File) => {
@@ -66,6 +69,14 @@ export default function App() {
         onImport={() => fileInput.current?.click()}
         onExport={() => keymap && notify(`Đã xuất ${download(keymap)}.`, 'success')}
         onSave={keyboard.save}
+        onUpdate={
+          model?.firmwareProject
+            ? async () => {
+                const supported = await keyboard.checkUpdate()
+                if (supported !== undefined) setUpdating({ model, supported })
+              }
+            : null
+        }
       />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         {keymap ? (
@@ -92,6 +103,16 @@ export default function App() {
           />
         )}
       </main>
+      {updating && (
+        <FirmwareDialog
+          {...updating}
+          current={info?.firmware ?? null}
+          progress={keyboard.update}
+          onStart={keyboard.updateFirmware}
+          onCancel={keyboard.cancelUpdate}
+          onClose={() => setUpdating(null)}
+        />
+      )}
       <Toasts toasts={toasts} onDismiss={dismiss} />
     </>
   )

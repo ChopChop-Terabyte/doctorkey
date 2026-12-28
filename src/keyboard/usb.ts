@@ -18,14 +18,67 @@ const WRITE_ROW = 3
 const APPLY = 4
 const RESET = 5
 
+// Firmware update, see docs/firmware_update.md in the firmware repo
+const UPDATE_INFO = 0x10
+const UPDATE_BEGIN = 0x11
+const UPDATE_DATA = 0x12
+const UPDATE_FINISH = 0x13
+const UPDATE_ABORT = 0x14
+
+const UPDATE_VERSION = 1
+const DATA_SIZE = 58
+const BLOCK_SIZE = 4096
+const BLOCK_TIMEOUT_MS = 3000
+const FINISH_TIMEOUT_MS = 5000
+const RESTART_MS = 2000
+const RETURN_TIMEOUT_MS = 40_000
+
 const STATUS_OK = 0
+const STATUS_UNKNOWN_COMMAND = 1
 const STATUS_NOT_ALLOWED = 4
+
+const UPDATE_ERRORS: Record<number, string> = {
+  16: 'Bàn phím chưa sẵn sàng để cập nhật. Hãy thử lại.',
+  17: 'File firmware quá lớn.',
+  18: 'File này không phải firmware của bàn phím đang cắm.',
+  19: 'File firmware bị hỏng. Hãy tải lại file.',
+  20: 'Bàn phím không ghi được firmware. Hãy thử lại.',
+  21: 'Đã hết thời gian chờ. Hãy thử lại và giữ phím Fn trong 2 giây khi logo nháy xanh dương.',
+}
+
+class StatusError extends Error {
+  readonly status: number
+  constructor(status: number) {
+    super(UPDATE_ERRORS[status] ?? `Bàn phím báo lỗi ${status}.`)
+    this.status = status
+  }
+}
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const uint32 = (value: number) => [value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, value >>> 24]
+const readUint32 = (data: Uint8Array, at: number) =>
+  new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(at, true)
 
 export interface KeyboardInfo {
   firmware: string
   /** Not the default keymap */
   custom: boolean
 }
+
+export interface UpdateInfo {
+  state: 'idle' | 'waiting-for-fn' | 'receiving' | 'restarting'
+  /** Status that ended the last update, 0 = no error */
+  error: number
+  /** false: a restart now would bring back the previous firmware */
+  confirmed: boolean
+  received: number
+  maxSize: number
+}
+export type UpdateProgress =
+  | { step: 'waiting-for-fn' }
+  | { step: 'sending'; received: number; total: number }
+  | { step: 'checking' }
+  | { step: 'restarting' }
 
 export const isSupported = () => 'hid' in navigator
 
@@ -144,21 +197,126 @@ export class UsbKeyboard {
     await this.#request(RESET)
   }
 
+  /** Null: the firmware of the keyboard is older than this function */
+  async updateInfo(): Promise<UpdateInfo | null> {
+    try {
+      const data = await this.#request(UPDATE_INFO)
+      if (data[0] !== UPDATE_VERSION) return null
+      return {
+        state: (['idle', 'waiting-for-fn', 'receiving', 'restarting'] as const)[data[1]],
+        error: data[2],
+        confirmed: data[3] !== 0,
+        received: readUint32(data, 4),
+        maxSize: readUint32(data, 8),
+      }
+    } catch (error) {
+      if (error instanceof StatusError && error.status === STATUS_UNKNOWN_COMMAND) return null
+      throw error
+    }
+  }
+
+  /**
+   * Sends the firmware. Afterwards the keyboard restarts, see `waitForRestart`. If this throws, the keyboard
+   * goes on with its old firmware. Do not call other functions of this object meanwhile.
+   */
+  async installFirmware(
+    bytes: Uint8Array,
+    onProgress: (progress: UpdateProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    try {
+      await this.#request(UPDATE_BEGIN, uint32(bytes.length))
+      onProgress({ step: 'waiting-for-fn' })
+      while ((await this.#runningUpdate(signal)).state === 'waiting-for-fn') await delay(200)
+
+      let received = 0
+      let failures = 0
+      while (received < bytes.length) {
+        onProgress({ step: 'sending', received, total: bytes.length })
+        const next = await this.#sendBlock(bytes, received)
+        if (next !== null) {
+          received = next
+          failures = 0
+        } else {
+          if (++failures === 5) throw new Error('Việc gửi firmware bị gián đoạn. Hãy thử lại.')
+          received = (await this.#runningUpdate(signal)).received
+        }
+        signal?.throwIfAborted()
+      }
+      onProgress({ step: 'checking' })
+      await this.#request(UPDATE_FINISH, [], FINISH_TIMEOUT_MS)
+      onProgress({ step: 'restarting' })
+    } catch (error) {
+      await this.#request(UPDATE_ABORT).catch(() => {})
+      throw error
+    }
+  }
+
+  async #runningUpdate(signal?: AbortSignal): Promise<UpdateInfo> {
+    signal?.throwIfAborted()
+    const info = await this.updateInfo()
+    if (!info || (info.state !== 'waiting-for-fn' && info.state !== 'receiving')) {
+      throw new StatusError(info?.error || 16)
+    }
+    return info
+  }
+
+  // From this position to the end of its block, which has a single answer. Null: something got lost.
+  async #sendBlock(bytes: Uint8Array, from: number): Promise<number | null> {
+    const end = Math.min((Math.floor(from / BLOCK_SIZE) + 1) * BLOCK_SIZE, bytes.length)
+    const answer = this.#waitForReport((report) => report[0] === UPDATE_DATA)
+    try {
+      for (let at = from; at < end; at += DATA_SIZE) {
+        const request = new Uint8Array(REPORT_SIZE)
+        this.#sequence = (this.#sequence + 1) & 0xff
+        request.set([UPDATE_DATA, this.#sequence, ...uint32(at)])
+        request.set(bytes.subarray(at, Math.min(at + DATA_SIZE, end)), 6)
+        await this.device.sendReport(0, request)
+      }
+      const report = await answer.within(BLOCK_TIMEOUT_MS)
+      if (!report) return null
+      if (report[2] !== STATUS_OK) throw new StatusError(report[2])
+      return readUint32(report, 3)
+    } finally {
+      answer.stop()
+    }
+  }
+
+  /**
+   * After installFirmware(): the keyboard again, once it has decided to keep the new firmware. That takes about
+   * 15 s, and the cable has to stay in. Compare the version in `info()`: with the old one, the new firmware did
+   * not work and the keyboard went back.
+   */
+  static async waitForRestart(model: KeyboardModel): Promise<UsbKeyboard> {
+    const end = Date.now() + RETURN_TIMEOUT_MS
+    await delay(RESTART_MS)
+    while (Date.now() < end) {
+      try {
+        const keyboard = await UsbKeyboard.#open(await navigator.hid.getDevices(), [model])
+        if (keyboard && (await keyboard.updateInfo())?.confirmed !== false) return keyboard
+      } catch {
+        // Not ready yet, or restarting again
+      }
+      await delay(1000)
+    }
+    throw new Error('Bàn phím chưa kết nối lại. Hãy rút cáp rồi cắm lại.')
+  }
+
   // One request at a time
-  #request(command: number, args: number[] = []): Promise<Uint8Array> {
-    const result = this.#queue.then(() => this.#exchange(command, args))
+  #request(command: number, args: number[] = [], timeout = ANSWER_TIMEOUT_MS): Promise<Uint8Array> {
+    const result = this.#queue.then(() => this.#exchange(command, args, timeout))
     this.#queue = result.catch(() => {})
     return result
   }
 
-  async #exchange(command: number, args: number[]): Promise<Uint8Array> {
+  async #exchange(command: number, args: number[], timeout: number): Promise<Uint8Array> {
     this.#sequence = (this.#sequence + 1) & 0xff
     const request = new Uint8Array(REPORT_SIZE)
     request.set([command, this.#sequence, ...args])
 
     // Every request can be repeated safely
     for (let attempt = 0; attempt < ATTEMPTS; ++attempt) {
-      const answer = await this.#sendAndWait(request)
+      const answer = await this.#sendAndWait(request, timeout)
       if (!answer) continue
       const status = answer[2]
       const data = answer.subarray(3)
@@ -170,25 +328,39 @@ export class UsbKeyboard {
           at,
         )
       }
-      throw new Error(`Bàn phím báo lỗi ${status}.`)
+      throw new StatusError(status)
     }
     throw new Error('Bàn phím không trả lời.')
   }
 
-  async #sendAndWait(request: Uint8Array<ArrayBuffer>): Promise<Uint8Array | null> {
-    const { promise, resolve } = Promise.withResolvers<Uint8Array | null>()
-    const onReport = ({ data }: HIDInputReportEvent) => {
-      const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-      if (bytes[0] === request[0] && bytes[1] === request[1]) resolve(bytes)
-    }
-    const timer = setTimeout(resolve, ANSWER_TIMEOUT_MS, null)
-    this.device.addEventListener('inputreport', onReport)
+  async #sendAndWait(request: Uint8Array<ArrayBuffer>, timeout: number): Promise<Uint8Array | null> {
+    const answer = this.#waitForReport((report) => report[0] === request[0] && report[1] === request[1])
     try {
       await this.device.sendReport(0, request)
-      return await promise
+      return await answer.within(timeout)
     } finally {
-      clearTimeout(timer)
-      this.device.removeEventListener('inputreport', onReport)
+      answer.stop()
+    }
+  }
+
+  // Listens from now on, so call it before sending the request
+  #waitForReport(matches: (report: Uint8Array) => boolean) {
+    const { promise, resolve } = Promise.withResolvers<Uint8Array | null>()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onReport = ({ data }: HIDInputReportEvent) => {
+      const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+      if (matches(bytes)) resolve(bytes)
+    }
+    this.device.addEventListener('inputreport', onReport)
+    return {
+      within: (ms: number) => {
+        timer = setTimeout(resolve, ms, null)
+        return promise
+      },
+      stop: () => {
+        clearTimeout(timer)
+        this.device.removeEventListener('inputreport', onReport)
+      },
     }
   }
 }

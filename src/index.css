@@ -123,6 +123,36 @@
     @apply inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-brand/20 transition enabled:hover:bg-brand-hover;
   }
 
+  @keyframes slide {
+    from {
+      background-position: -70% 0;
+    }
+    to {
+      background-position: 170% 0;
+    }
+  }
+  .progress {
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    appearance: none;
+    border-radius: 999px;
+    background: var(--color-surface-strong);
+  }
+  .progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  .progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--color-brand-ink);
+    transition: width 0.2s ease;
+  }
+  .progress:indeterminate {
+    background: linear-gradient(90deg, transparent, var(--color-brand-ink), transparent) 0 0 / 40% 100%
+      no-repeat var(--color-surface-strong);
+    animation: slide 1.6s ease-in-out infinite;
+  }
+
   /* ---------------------------------------------------------------- the keyboard */
 
   .case {

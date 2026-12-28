@@ -1,4 +1,4 @@
-import { Check, Download, Stethoscope, Unplug, Upload } from 'lucide-react'
+import { Check, Cpu, Download, Stethoscope, Unplug, Upload } from 'lucide-react'
 import { ThemeButton } from './ThemeButton.tsx'
 
 interface Props {
@@ -10,9 +10,21 @@ interface Props {
   onImport: () => void
   onExport: () => void
   onSave: () => void
+  /** Null if the page cannot update this keyboard */
+  onUpdate: (() => void) | null
 }
 
-export function Header({ connected, editing, changed, busy, onHome, onImport, onExport, onSave }: Props) {
+export function Header({
+  connected,
+  editing,
+  changed,
+  busy,
+  onHome,
+  onImport,
+  onExport,
+  onSave,
+  onUpdate,
+}: Props) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -34,6 +46,7 @@ export function Header({ connected, editing, changed, busy, onHome, onImport, on
             >
               <span className="size-2 rounded-full bg-emerald-500" />
               {connected.name} • USB
+              <span className="max-w-32 truncate font-medium">{connected.firmware}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-muted">
@@ -42,6 +55,18 @@ export function Header({ connected, editing, changed, busy, onHome, onImport, on
             </span>
           )}
 
+          {onUpdate && (
+            <button
+              type="button"
+              onClick={onUpdate}
+              disabled={busy}
+              title="Cập nhật firmware"
+              className="button"
+            >
+              <Cpu className="size-3.5 text-brand-ink" />
+              <span className="hidden sm:inline">Cập nhật firmware</span>
+            </button>
+          )}
           {editing && (
             <>
               <button type="button" onClick={onImport} title="Nạp file JSON" className="button">

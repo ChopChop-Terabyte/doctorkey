@@ -7,6 +7,7 @@ export const WAVE75S3 = defineModel({
   vendorId: 0x1601,
   productId: 0x0409,
   interfaceNumber: 2,
+  firmwareProject: 'wave75_s3',
   defaultKeymap,
   shapes: shapesFromMatrix(defaultKeymap.layers[0].keys, {
     gapBefore: '0,1 0,5 0,9 0,13 0,14 1,14 2,14 3,14 4,13 5,12',

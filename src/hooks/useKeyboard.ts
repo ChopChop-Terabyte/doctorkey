@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { Firmware } from '../keyboard/firmware.ts'
 import { defaultKeymap, sameKeys, type Keymap } from '../keyboard/keymap.ts'
 import type { KeyboardModel } from '../keyboard/model.ts'
-import { isSupported, modelOf, UsbKeyboard, type KeyboardInfo } from '../keyboard/usb.ts'
+import { isSupported, modelOf, UsbKeyboard, type KeyboardInfo, type UpdateProgress } from '../keyboard/usb.ts'
 import type { Notify } from './useToasts.ts'
 
 interface Doc {
@@ -14,6 +15,12 @@ interface Connection {
   keyboard: UsbKeyboard
   info: KeyboardInfo
 }
+
+export type UpdateResult =
+  /** same-version: the version does not tell whether the new firmware runs or the old one */
+  | { kind: 'updated' | 'reverted' | 'same-version'; version: string }
+  | { kind: 'cancelled' }
+  | { kind: 'failed'; message: string }
 
 const isChanged = (doc: Doc) => !sameKeys(doc.keymap, doc.saved)
 const mustKeep = (doc: Doc) => doc.imported || isChanged(doc)
@@ -31,7 +38,11 @@ export function useKeyboard(notify: Notify) {
   const [doc, setDoc] = useState<Doc | null>(null)
   const [connection, setConnection] = useState<Connection | null>(null)
   const [busy, setBusy] = useState(false)
+  const [update, setUpdate] = useState<UpdateProgress | null>(null)
   const running = useRef(false)
+  const cancelling = useRef<AbortController>(null)
+  /** Unplugged during an update, where the restart does that too */
+  const unplugged = useRef<HIDDevice[]>([])
 
   // One task at a time; errors are shown to the user
   const run = async (task: () => Promise<void>) => {
@@ -66,7 +77,16 @@ export function useKeyboard(notify: Notify) {
         ? { ...old, saved: keymap }
         : { keymap, saved: keymap, imported: false },
     )
+    return info
   }
+
+  const connectAgain = (device?: HIDDevice) =>
+    run(async () => {
+      const keyboard = await UsbKeyboard.reconnect(device)
+      if (!keyboard) return
+      await attach(keyboard)
+      notify('Đã tự kết nối với bàn phím.', 'success')
+    })
 
   const connect = () =>
     run(async () => {
@@ -100,6 +120,53 @@ export function useKeyboard(notify: Notify) {
       notify('Bàn phím đã về keymap mặc định.', 'success')
     })
 
+  /** Can the connected keyboard install a firmware from here? Undefined if it does not answer. */
+  const checkUpdate = async (): Promise<boolean | undefined> => {
+    let possible: boolean | undefined
+    await run(async () => {
+      if (connection) possible = (await connection.keyboard.updateInfo()) !== null
+    })
+    return possible
+  }
+
+  /** Null if there is no keyboard or it is busy */
+  const updateFirmware = async (firmware: Firmware): Promise<UpdateResult | null> => {
+    if (!connection) return null
+    const { keyboard, info } = connection
+    const { signal } = (cancelling.current = new AbortController())
+    let result: UpdateResult | null = null
+    let installed = false
+    await run(async () => {
+      unplugged.current = []
+      setUpdate({ step: 'waiting-for-fn' })
+      try {
+        await keyboard.installFirmware(firmware.bytes, setUpdate, signal)
+        installed = true
+        // The browser has a new device for it now
+        const { firmware: version } = await attach(await UsbKeyboard.waitForRestart(keyboard.model))
+        const kind =
+          firmware.version === info.firmware
+            ? 'same-version'
+            : version === firmware.version
+              ? 'updated'
+              : 'reverted'
+        result = { kind, version }
+      } catch (error) {
+        console.error(error)
+        const cancelled = signal.aborted && error === signal.reason
+        result = cancelled ? { kind: 'cancelled' } : { kind: 'failed', message: messageOf(error) }
+        if (installed || unplugged.current.includes(keyboard.device)) setConnection(null)
+      } finally {
+        setUpdate(null)
+      }
+    })
+    // It may be back already, and that was ignored during the update
+    if (!installed && unplugged.current.includes(keyboard.device)) void connectAgain()
+    return result
+  }
+
+  const cancelUpdate = () => cancelling.current?.abort()
+
   const disconnect = () => {
     connection?.keyboard.close().catch(console.error)
     setConnection(null)
@@ -117,14 +184,13 @@ export function useKeyboard(notify: Notify) {
 
   const onPlugged = useEffectEvent((device?: HIDDevice) => {
     if (connection || (device && !modelOf(device))) return
-    void run(async () => {
-      const keyboard = await UsbKeyboard.reconnect(device)
-      if (!keyboard) return
-      await attach(keyboard)
-      notify('Đã tự kết nối với bàn phím.', 'success')
-    })
+    void connectAgain(device)
   })
   const onUnplugged = useEffectEvent((device: HIDDevice) => {
+    if (update) {
+      unplugged.current.push(device)
+      return
+    }
     if (device !== connection?.keyboard.device) return
     setConnection(null)
     notify('Bàn phím đã ngắt kết nối. Các thay đổi trên trang vẫn còn.', 'warning')
@@ -144,12 +210,13 @@ export function useKeyboard(notify: Notify) {
   }, [])
 
   const changed = doc !== null && isChanged(doc)
+  const mustStay = changed || update !== null
   useEffect(() => {
-    if (!changed) return
+    if (!mustStay) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [changed])
+  }, [mustStay])
 
   return {
     keymap: doc?.keymap ?? null,
@@ -158,9 +225,14 @@ export function useKeyboard(notify: Notify) {
     info: connection?.info ?? null,
     changed,
     busy,
+    /** While a firmware is being installed */
+    update,
     connect,
     save,
     reset,
+    checkUpdate,
+    updateFirmware,
+    cancelUpdate,
     disconnect,
     change,
     open,

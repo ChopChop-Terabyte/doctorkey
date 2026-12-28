@@ -31,6 +31,12 @@ sudo rm /etc/udev/rules.d/70-wave75s3.rules
 sudo udevadm control --reload
 ```
 
+## Update the firmware
+
+While a keyboard is connected, "Cập nhật firmware" installs a firmware file (`.bin`, for the Wave75s3 `build/wave75_s3.bin`). The user has to hold Fn on the keyboard to allow it. Keymap and settings stay. If the transfer is interrupted or the new firmware does not work, the keyboard goes on with the old one.
+
+The first firmware with this function has to be installed by cable. The protocol is described in `docs/firmware_update.md` of the firmware repo.
+
 ## Publish
 
 `.github/workflows/pages.yml` tests, builds and publishes the page on GitHub Pages after every push to `main` or `master`. This has to be allowed once: in the settings of the repo, under Pages, choose "GitHub Actions" as the source.
@@ -44,6 +50,7 @@ sudo udevadm control --reload
 | `src/keyboard/models/`     | The supported keyboards, each with its default keymap. `wave75s3-default-keymap.json` is a copy of `keymap/default.json` in the firmware repo |
 | `src/keyboard/keymap.ts`   | The keymap, its file format and rules                                                                                                         |
 | `src/keyboard/usb.ts`      | The USB protocol                                                                                                                              |
+| `src/keyboard/firmware.ts` | Checks a firmware file                                                                                                                        |
 | `src/keyboard/udev.ts`     | The Linux commands shown on the start page                                                                                                    |
 | `src/hooks/useKeyboard.ts` | The keymap being edited and the connected keyboard: connect, save, reset, unplugging                                                          |
 | `src/components/`          | The page                                                                                                                                      |
@@ -54,7 +61,7 @@ sudo udevadm control --reload
 ## Add a keyboard
 
 1. Save its default keymap as `src/keyboard/models/<id>-default-keymap.json`, with `<id>-keymap` as `format`. The file also gives the size of the matrix and the locked keys.
-2. Describe it in `src/keyboard/models/<id>.ts`, like `wave75s3.ts`: name, USB vendor and product ID, number of the HID interface for the page, and the shapes of the keys. `shapesFromMatrix` is for a matrix with the same rows and order as the keys; otherwise list the shapes by hand.
+2. Describe it in `src/keyboard/models/<id>.ts`, like `wave75s3.ts`: name, USB vendor and product ID, number of the HID interface for the page, and the shapes of the keys. `firmwareProject` is the project name inside its firmware file; leave it out if the page cannot update the firmware. `shapesFromMatrix` is for a matrix with the same rows and order as the keys; otherwise list the shapes by hand.
 3. Add it to `MODELS` in `src/keyboard/models/index.ts`, and run `npm test`: it checks every model.
 4. Update the Linux commands above. The start page shows them for every model by itself.
 

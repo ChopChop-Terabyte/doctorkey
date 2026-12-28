@@ -30,6 +30,8 @@ export interface KeyboardModel {
   productId: number
   /** Of the USB interface for the page */
   interfaceNumber: number
+  /** Project name inside the firmware file. Without it the page offers no firmware update. */
+  firmwareProject?: string
   rows: number
   columns: number
   /** The firmware refuses a keymap that changes these, so that there is always a way back */
@@ -49,7 +51,7 @@ interface KeymapFile {
 
 interface Definition extends Pick<
   KeyboardModel,
-  'id' | 'name' | 'vendorId' | 'productId' | 'interfaceNumber' | 'shapes'
+  'id' | 'name' | 'vendorId' | 'productId' | 'interfaceNumber' | 'firmwareProject' | 'shapes'
 > {
   /** Also tells the size of the matrix and the locked keys */
   defaultKeymap: KeymapFile

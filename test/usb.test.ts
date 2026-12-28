@@ -22,7 +22,7 @@ test('read, write, reset', async () => {
   const { device, keyboard } = await connected()
   assert.deepEqual(await keyboard.read(), {
     keymap: DEFAULT_KEYMAP,
-    info: { firmware: 'v2.2.0', custom: false },
+    info: { firmware: 'v2.4.0', custom: false },
   })
 
   const changed = withKey(withKey(DEFAULT_KEYMAP, 'base', A, 'KeyB'), 'fn', A, 'media:mute')
@@ -46,7 +46,7 @@ test('a refused keymap changes nothing', async () => {
 test('lost answers', async () => {
   const { device, keyboard } = await connected()
   device.loseAnswers = 2
-  assert.equal((await keyboard.info()).firmware, 'v2.2.0')
+  assert.equal((await keyboard.info()).firmware, 'v2.4.0')
   device.loseAnswers = 3
   await assert.rejects(keyboard.info(), /không trả lời/)
 })
